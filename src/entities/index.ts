@@ -13,6 +13,22 @@ const getScreenDimensions = () => {
 const createWalls = (world: Matter.World, screenWidth: number, screenHeight: number) => {
   const walls: Matter.Body[] = [];
 
+  // Top wall (prevent player from going off screen)
+  const topWall = Matter.Bodies.rectangle(
+    screenWidth / 2,
+    GAME_CONFIG.SAFE_MARGIN + GAME_CONFIG.WALL_THICKNESS / 2,
+    screenWidth,
+    GAME_CONFIG.WALL_THICKNESS,
+    {
+      isStatic: true,
+      label: 'Wall-Top',
+      collisionFilter: {
+        category: COLLISION_CATEGORIES.WALL,
+        mask: COLLISION_CATEGORIES.PLAYER | COLLISION_CATEGORIES.ENEMY | COLLISION_CATEGORIES.PROJECTILE,
+      },
+    }
+  );
+
   // Bottom wall (ground for side-scrolling)
   const bottomWall = Matter.Bodies.rectangle(
     screenWidth / 2,
@@ -61,7 +77,7 @@ const createWalls = (world: Matter.World, screenWidth: number, screenHeight: num
     }
   );
 
-  walls.push(bottomWall, leftWall, rightWall);
+  walls.push(topWall, bottomWall, leftWall, rightWall);
   Matter.World.add(world, walls);
 
   return walls;
@@ -76,10 +92,10 @@ export default () => {
   // Enable gravity for side-scrolling platformer
   engine.gravity.y = GAME_CONFIG.GRAVITY_Y;
 
-  // Player starts near bottom of screen for side-scrolling
+  // Player starts in the center of screen for better movement freedom
   const player = createPlayer(world, {
     x: screenWidth / 2,
-    y: screenHeight - GAME_CONFIG.SAFE_MARGIN - GAME_CONFIG.PLAYER_START_OFFSET
+    y: screenHeight / 2 // Start in center, not at bottom
   });
 
   // Create boundary walls with 10px safe margin (side-scrolling: left, right, bottom)

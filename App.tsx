@@ -16,6 +16,7 @@ import ShootingSystem from './src/systems/ShootingSystem';
 import EffectSystem from './src/systems/EffectSystem';
 import MainMenu from './src/components/MainMenu';
 import Joystick from './src/components/Joystick';
+import GameOverModal from './src/components/GameOverModal';
 import { GameProvider, useGame } from './src/context/GameContext';
 import { accelerometerSignal } from './src/signals/accelerometer';
 import { GAME_CONFIG } from './src/utils/constants';
@@ -25,6 +26,8 @@ const GameScreen = () => {
   const [running, setRunning] = useState(false);
   const [score, setScore] = useState(0);
   const [health, setHealth] = useState(100);
+  const [showGameOver, setShowGameOver] = useState(false);
+  const [finalScore, setFinalScore] = useState(0);
   const gameEngine = useRef<GameEngine>(null);
 
   const { gainXp, gainGold, totalStats, controlMode } = useGame();
@@ -174,14 +177,13 @@ const GameScreen = () => {
     }
     if (e.type === 'game-over') {
       setRunning(false);
+      setFinalScore(score);
+      setShowGameOver(true);
       // Reward logic: Use config ratios
       const xpGained = Math.ceil(score * GAME_CONFIG.SCORE_TO_XP_RATIO);
       const goldGained = Math.ceil(score * GAME_CONFIG.SCORE_TO_GOLD_RATIO);
       if (xpGained > 0) gainXp(xpGained);
       if (goldGained > 0) gainGold(goldGained);
-
-      // Reset frame counters when game ends
-      // This will be handled by creating new entities on next start
     }
   };
 
@@ -189,6 +191,7 @@ const GameScreen = () => {
     setScore(0);
     setHealth(totalStats.hp); // Use stat from context
     setRunning(true);
+    setShowGameOver(false);
     // Create entities and pass control mode
     const entities = setupEntities();
     entities.controlMode = controlMode; // Pass control mode to entities
@@ -196,6 +199,16 @@ const GameScreen = () => {
     if (gameEngine.current) {
       (gameEngine.current as any).swap(entities);
     }
+  };
+
+  const handleRestart = () => {
+    setShowGameOver(false);
+    startGame();
+  };
+
+  const handleBackToMenu = () => {
+    setShowGameOver(false);
+    setRunning(false);
   };
 
   return (
@@ -262,9 +275,17 @@ const GameScreen = () => {
 
       {/* Main Menu Overlay */}
       <MainMenu
-        isVisible={!running}
+        isVisible={!running && !showGameOver}
         onStart={startGame}
         currentScore={score}
+      />
+
+      {/* Game Over Modal */}
+      <GameOverModal
+        isVisible={showGameOver}
+        score={finalScore}
+        onRestart={handleRestart}
+        onBackToMenu={handleBackToMenu}
       />
 
     </View>
