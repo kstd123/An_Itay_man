@@ -12,7 +12,7 @@
 
 export const SPRITES = {
   PLAYER: {
-    IDLE: 'https://img.icons8.com/3d-fluency/94/military-officer.png', // Italian Veteran vibe
+    IDLE: require('../assets/sprites/player/01.png'), // Player sprite sheet
   },
   ENEMIES: {
     BASIC: 'https://img.icons8.com/3d-fluency/94/ghost.png',

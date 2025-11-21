@@ -1,4 +1,5 @@
 import Matter from 'matter-js';
+import { Dimensions } from 'react-native';
 import { createProjectile } from '../entities/Projectile';
 import { GAME_SETTINGS } from '../utils/constants';
 
@@ -15,7 +16,7 @@ import { GAME_SETTINGS } from '../utils/constants';
 
 const projectilePool: any[] = [];
 
-const getProjectileFromPool = (engine: Matter.Engine, pos: {x:number, y:number}, velocity: {x:number, y:number}) => {
+const getProjectileFromPool = (engine: Matter.Engine, pos: { x: number, y: number }, velocity: { x: number, y: number }) => {
     let entity;
     if (projectilePool.length > 0) {
         entity = projectilePool.pop();
@@ -41,69 +42,75 @@ let frameCount = 0;
 let projectileIdCounter = 0;
 
 const ShootingSystem = (entities: any, { time }: any) => {
-  const engine = entities.physics.engine;
-  const player = entities.player;
+    const engine = entities.physics.engine;
+    const player = entities.player;
 
-  if (!player || !player.body) return entities;
+    if (!player || !player.body) return entities;
 
-  frameCount++;
+    frameCount++;
 
-  // Fire Logic
-  if (frameCount % GAME_SETTINGS.FIRE_RATE === 0) {
-      let nearestEnemy: any = null;
-      let minDist = Infinity;
-      const playerPos = player.body.position;
+    // Fire Logic
+    if (frameCount % GAME_SETTINGS.FIRE_RATE === 0) {
+        let nearestEnemy: any = null;
+        let minDist = Infinity;
+        const playerPos = player.body.position;
 
-      Object.keys(entities).forEach(key => {
-          if (key.startsWith('enemy_')) {
-              const enemy = entities[key];
-              if (enemy.body) {
-                  const dx = enemy.body.position.x - playerPos.x;
-                  const dy = enemy.body.position.y - playerPos.y;
-                  const dist = dx * dx + dy * dy;
-                  
-                  if (dist < minDist) {
-                      minDist = dist;
-                      nearestEnemy = enemy;
-                  }
-              }
-          }
-      });
+        Object.keys(entities).forEach(key => {
+            if (key.startsWith('enemy_')) {
+                const enemy = entities[key];
+                if (enemy.body) {
+                    const dx = enemy.body.position.x - playerPos.x;
+                    const dy = enemy.body.position.y - playerPos.y;
+                    const dist = dx * dx + dy * dy;
 
-      if (nearestEnemy) {
-          const dx = nearestEnemy.body.position.x - playerPos.x;
-          const dy = nearestEnemy.body.position.y - playerPos.y;
-          const mag = Math.sqrt(dx * dx + dy * dy);
-          const vx = (dx / mag) * GAME_SETTINGS.PROJECTILE_SPEED;
-          const vy = (dy / mag) * GAME_SETTINGS.PROJECTILE_SPEED;
+                    if (dist < minDist) {
+                        minDist = dist;
+                        nearestEnemy = enemy;
+                    }
+                }
+            }
+        });
 
-          const id = `projectile_${projectileIdCounter++}`;
-          // USE POOL
-          entities[id] = getProjectileFromPool(engine, { x: playerPos.x, y: playerPos.y }, { x: vx, y: vy });
-      }
-  }
-  
-  // Cleanup Logic (Out of bounds)
-  // We should loop through projectiles and return them to pool if they go too far
-  // Or let CollisionSystem handle "hit" returns.
-  // But missed shots need cleanup.
-  
-  // TODO: Add out-of-bounds cleanup here or in a separate cleaner system.
-  // For now, we rely on them hitting something or drifting forever (bad for memory).
-  // Let's add simple cleanup:
-  
-  Object.keys(entities).forEach(key => {
-      if (key.startsWith('projectile_')) {
-          const p = entities[key];
-          const pos = p.body.position;
-          if (pos.x < -100 || pos.x > 1000 || pos.y < -100 || pos.y > 2000) {
-              returnProjectileToPool(engine, p);
-              delete entities[key];
-          }
-      }
-  });
+        if (nearestEnemy) {
+            const dx = nearestEnemy.body.position.x - playerPos.x;
+            const dy = nearestEnemy.body.position.y - playerPos.y;
+            const mag = Math.sqrt(dx * dx + dy * dy);
+            const vx = (dx / mag) * GAME_SETTINGS.PROJECTILE_SPEED;
+            const vy = (dy / mag) * GAME_SETTINGS.PROJECTILE_SPEED;
 
-  return entities;
+            const id = `projectile_${projectileIdCounter++}`;
+            // USE POOL
+            entities[id] = getProjectileFromPool(engine, { x: playerPos.x, y: playerPos.y }, { x: vx, y: vy });
+        }
+    }
+
+    // Cleanup Logic (Out of bounds)
+    // We should loop through projectiles and return them to pool if they go too far
+    // Or let CollisionSystem handle "hit" returns.
+    // But missed shots need cleanup.
+
+    // TODO: Add out-of-bounds cleanup here or in a separate cleaner system.
+    // For now, we rely on them hitting something or drifting forever (bad for memory).
+    // Let's add simple cleanup:
+
+    // Cleanup projectiles that are out of bounds (use dynamic screen size)
+    const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
+    const cleanupMargin = GAME_SETTINGS.PROJECTILE_CLEANUP_MARGIN;
+
+    Object.keys(entities).forEach(key => {
+        if (key.startsWith('projectile_')) {
+            const p = entities[key];
+            const pos = p.body.position;
+            // Clean up projectiles that are far outside screen bounds
+            if (pos.x < -cleanupMargin || pos.x > screenWidth + cleanupMargin ||
+                pos.y < -cleanupMargin || pos.y > screenHeight + cleanupMargin) {
+                returnProjectileToPool(engine, p);
+                delete entities[key];
+            }
+        }
+    });
+
+    return entities;
 };
 
 export default ShootingSystem;

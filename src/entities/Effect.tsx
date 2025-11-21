@@ -1,6 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import Animated, { FadeIn, FadeOut, ZoomIn, ZoomOut } from 'react-native-reanimated';
+import { GAME_CONFIG, WINDOW_WIDTH } from '../utils/constants';
 
 // Simple transient effect
 const EffectRenderer = (props: any) => {
@@ -16,13 +17,13 @@ const EffectRenderer = (props: any) => {
 
   if (type === 'shockwave') {
       color = 'cyan';
-      size = 200;
+      size = GAME_CONFIG.SKILL_SHOCKWAVE_SIZE;
   } else if (type === 'explosion') {
       color = 'orange';
-      size = 400;
+      size = GAME_CONFIG.SKILL_EXPLOSION_SIZE;
   } else if (type === 'freeze') {
       color = '#0099ff';
-      size = WINDOW_WIDTH; // Full screen overlay essentially
+      size = typeof GAME_CONFIG.SKILL_FREEZE_SIZE === 'string' ? WINDOW_WIDTH : GAME_CONFIG.SKILL_FREEZE_SIZE;
   }
 
   const x = position.x - size / 2;
@@ -58,6 +59,5 @@ export const createEffect = (pos: { x: number, y: number }, type: string, durati
   };
 };
 
-import { WINDOW_WIDTH } from '../utils/constants'; // Import needed for freeze size
 export default EffectRenderer;
 

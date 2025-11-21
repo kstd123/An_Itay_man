@@ -1,13 +1,19 @@
 import React from 'react';
 import { View, Image } from 'react-native';
 import Matter from 'matter-js';
-import { WINDOW_WIDTH, WINDOW_HEIGHT, COLLISION_CATEGORIES, COLORS } from '../utils/constants';
+import { WINDOW_WIDTH, WINDOW_HEIGHT, COLLISION_CATEGORIES, COLORS, GAME_CONFIG } from '../utils/constants';
 import { SPRITES } from '../utils/assets';
 
-const PLAYER_SIZE = 40;
+const PLAYER_SIZE = GAME_CONFIG.PLAYER_SIZE;
 
 const PlayerRenderer = (props: any) => {
   const { body, health, maxHealth } = props;
+
+  if (!body || !body.position) {
+    console.warn('PlayerRenderer: body or position is missing', props);
+    return null;
+  }
+
   const { position } = body;
 
   const x = position.x - PLAYER_SIZE / 2;
@@ -25,16 +31,20 @@ const PlayerRenderer = (props: any) => {
         width: PLAYER_SIZE,
         height: PLAYER_SIZE,
         opacity,
+        zIndex: 100, // Ensure player is on top
       }}
     >
       <Image
-        source={{ uri: SPRITES.PLAYER.IDLE }}
+        source={SPRITES.PLAYER.IDLE}
         style={{ width: '100%', height: '100%' }}
         resizeMode="contain"
+        onError={(error) => {
+          console.error('Player image load error:', error);
+        }}
       />
 
-      {/* Debug Hitbox (Optional) */}
-      {/* <View className="absolute w-full h-full border border-green-500 rounded-full opacity-30" /> */}
+      {/* Debug Hitbox - Enable to see player position */}
+      <View className="absolute w-full h-full border-2 border-green-500 rounded-full opacity-50" />
     </View>
   );
 };
@@ -46,7 +56,9 @@ export const createPlayer = (world: Matter.World, pos: { x: number, y: number })
       category: COLLISION_CATEGORIES.PLAYER,
       mask: COLLISION_CATEGORIES.ENEMY | COLLISION_CATEGORIES.WALL | COLLISION_CATEGORIES.SKILL,
     },
-    frictionAir: 0.05,
+    frictionAir: GAME_CONFIG.PLAYER_AIR_FRICTION,
+    friction: GAME_CONFIG.PLAYER_GROUND_FRICTION,
+    restitution: GAME_CONFIG.PLAYER_RESTITUTION,
   });
 
   Matter.World.add(world, body);
@@ -56,6 +68,8 @@ export const createPlayer = (world: Matter.World, pos: { x: number, y: number })
     size: [PLAYER_SIZE, PLAYER_SIZE],
     health: 100,
     maxHealth: 100,
+    isOnGround: false, // Track if player is on ground for jumping
+    canJump: true,
     renderer: PlayerRenderer,
   };
 };

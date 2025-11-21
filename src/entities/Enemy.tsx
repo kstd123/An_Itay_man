@@ -1,11 +1,16 @@
 import React from 'react';
 import { View, Image } from 'react-native';
 import Matter from 'matter-js';
-import { COLLISION_CATEGORIES, GAME_SETTINGS } from '../utils/constants';
+import { COLLISION_CATEGORIES, GAME_SETTINGS, GAME_CONFIG } from '../utils/constants';
 import { SPRITES } from '../utils/assets';
 
 const EnemyRenderer = (props: any) => {
   const { body } = props;
+  
+  if (!body || !body.position) {
+    return null;
+  }
+  
   const { position } = body;
   const size = GAME_SETTINGS.ENEMY_SIZE;
   
@@ -20,13 +25,19 @@ const EnemyRenderer = (props: any) => {
         top: y,
         width: size,
         height: size,
+        zIndex: 50, // Ensure enemies are visible
       }}
     >
         <Image 
             source={{ uri: SPRITES.ENEMIES.BASIC }} 
             style={{ width: '100%', height: '100%' }}
             resizeMode="contain"
+            onError={(error) => {
+              console.error('Enemy image load error:', error);
+            }}
         />
+        {/* Debug hitbox */}
+        <View className="absolute w-full h-full border-2 border-red-500 rounded-full opacity-50" />
     </View>
   );
 };
@@ -46,7 +57,7 @@ export const createEnemy = (world: Matter.World, pos: { x: number, y: number }, 
   return {
     body,
     size: [GAME_SETTINGS.ENEMY_SIZE, GAME_SETTINGS.ENEMY_SIZE],
-    health: 20,
+    health: GAME_CONFIG.ENEMY_HEALTH,
     renderer: EnemyRenderer,
     id, 
   };

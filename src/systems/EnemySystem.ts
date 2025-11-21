@@ -1,29 +1,29 @@
 import Matter from 'matter-js';
+import { Dimensions } from 'react-native';
 import { createEnemy } from '../entities/Enemy';
-import { WINDOW_WIDTH, WINDOW_HEIGHT, GAME_SETTINGS } from '../utils/constants';
+import { GAME_SETTINGS, GAME_CONFIG } from '../utils/constants';
 
 let frameCount = 0;
 let enemyIdCounter = 0;
 
 const EnemySystem = (entities: any, { time }: any) => {
-  const engine = entities.physics.engine;
+  const engine = entities.physics?.engine;
   const player = entities.player;
 
-  // 1. Spawning Logic
+  // Check if engine exists
+  if (!engine || !engine.world) {
+    return entities;
+  }
+
+  // Get current screen dimensions (handles landscape correctly)
+  const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
+
+  // 1. Spawning Logic (Side-scrolling: spawn from top)
   frameCount++;
   if (frameCount % GAME_SETTINGS.SPAWN_RATE_ENEMY === 0) {
-    // Spawn enemy at random edge
-    const edge = Math.floor(Math.random() * 4); // 0: top, 1: right, 2: bottom, 3: left
-    let x = 0, y = 0;
-    const buffer = 50; // Spawn outside screen
-
-    switch (edge) {
-      case 0: x = Math.random() * WINDOW_WIDTH; y = -buffer; break;
-      case 1: x = WINDOW_WIDTH + buffer; y = Math.random() * WINDOW_HEIGHT; break;
-      case 2: x = Math.random() * WINDOW_WIDTH; y = WINDOW_HEIGHT + buffer; break;
-      case 3: x = -buffer; y = Math.random() * WINDOW_HEIGHT; break;
-    }
-
+    // Spawn enemy from top of screen (side-scrolling)
+    const x = Math.random() * screenWidth;
+    const y = -GAME_CONFIG.ENEMY_SPAWN_OFFSET; // Spawn above screen
     const id = `enemy_${enemyIdCounter++}`;
     entities[id] = createEnemy(engine.world, { x, y }, id);
   }

@@ -2,7 +2,12 @@ import Matter from 'matter-js';
 import { Dimensions } from 'react-native';
 
 const Physics = (entities: any, { time }: any) => {
-  let engine = entities.physics.engine;
+  const engine = entities.physics?.engine;
+  
+  // Check if engine exists
+  if (!engine) {
+    return entities;
+  }
   
   // Update the physics engine
   // time.delta is in milliseconds, Matter.Engine.update expects delta in ms (usually) 
